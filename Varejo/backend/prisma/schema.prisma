@@ -1,0 +1,101 @@
+// prisma/schema.prisma
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql", url = env("DATABASE_URL") }
+
+enum Role { PROMOTOR, SUPERVISOR, GERENTE, ADMIN }
+
+model User {
+  id           String  @id @default(cuid())
+  email        String  @unique
+  passwordHash String
+  name         String
+  role         Role    @default(PROMOTOR)
+  supervisorId String?
+  supervisor   User?   @relation("SupervisorPromotores", fields: [supervisorId], references: [id])
+  promotores   User[]  @relation("SupervisorPromotores")
+  createdAt    DateTime @default(now())
+}
+
+model Store {
+  id        String  @id @default(cuid())
+  name      String
+  address   String?
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now())
+}
+
+model Planogram {
+  id        String   @id @default(cuid())
+  storeId   String?
+  store     Store?   @relation(fields: [storeId], references: [id])
+  category  String
+  json      Json
+  version   Int      @default(1)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Visit {
+  id         String   @id @default(cuid())
+  promoterId String
+  promoter   User     @relation(fields: [promoterId], references: [id])
+  storeId    String
+  store      Store    @relation(fields: [storeId], references: [id])
+  checkinAt  DateTime @default(now())
+  checkinLat Float?
+  checkinLng Float?
+  status     String   @default("OPEN")
+  startedAt  DateTime @default(now())
+  endedAt    DateTime?
+  Captures   Capture[]
+}
+
+model Capture {
+  id          String   @id @default(cuid())
+  visitId     String
+  visit       Visit    @relation(fields: [visitId], references: [id])
+  category    String
+  imageUrl    String
+  qualityIssue Boolean @default(false)
+  meta        Json?
+  createdAt   DateTime @default(now())
+  Readings    Reading[]
+}
+
+model Reading {
+  id          String   @id @default(cuid())
+  captureId   String
+  capture     Capture  @relation(fields: [captureId], references: [id])
+  skuId       String?
+  brand       String?
+  faces       Int?
+  price       Float?
+  priceConf   Float?
+  productConf Float?
+  expiry      String?
+  bbox        Json?
+  competitor  Boolean  @default(false)
+  approvedBy  String?
+  approvedAt  DateTime?
+  createdAt   DateTime @default(now())
+}
+
+model Discrepancy {
+  id         String   @id @default(cuid())
+  captureId  String
+  type       String
+  severity   String
+  payload    Json?
+  createdAt  DateTime @default(now())
+}
+
+model Correction {
+  id         String   @id @default(cuid())
+  readingId  String
+  authorId   String
+  field      String
+  oldValue   String?
+  newValue   String?
+  createdAt  DateTime @default(now())
+}
